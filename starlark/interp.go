@@ -684,6 +684,10 @@ loop:
 			stack[sp] = Universe[f.Prog.Names[arg]]
 			sp++
 
+		case compile.TYPEALIAS:
+			stack[sp] = &TypeAlias{Name: f.Prog.Names[arg]}
+			sp++
+
 		default:
 			err = fmt.Errorf("unimplemented: %s", op)
 			break loop
