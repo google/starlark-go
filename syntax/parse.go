@@ -24,6 +24,10 @@ type Mode uint
 
 const (
 	RetainComments Mode = 1 << iota // retain comments in AST; see Node.Comments
+	// LoadsOnly stops parsing after leading top-level load statements
+	// (and any preceding string-literal docstrings). It does not scan or
+	// validate the remainder of the file.
+	LoadsOnly
 )
 
 // Parse calls the Parse method of LegacyFileOptions().
@@ -46,7 +50,7 @@ func (opts *FileOptions) Parse(filename string, src any, mode Mode) (f *File, er
 	if err != nil {
 		return nil, err
 	}
-	p := parser{options: opts, in: in}
+	p := parser{options: opts, in: in, mode: mode}
 	defer p.in.recover(&err)
 
 	p.nextToken() // read first lookahead token
@@ -117,7 +121,7 @@ func (opts *FileOptions) ParseExpr(filename string, src any, mode Mode) (expr Ex
 	if err != nil {
 		return nil, err
 	}
-	p := parser{options: opts, in: in}
+	p := parser{options: opts, in: in, mode: mode}
 	defer p.in.recover(&err)
 
 	p.nextToken() // read first lookahead token
@@ -141,6 +145,7 @@ func (opts *FileOptions) ParseExpr(filename string, src any, mode Mode) (expr Ex
 type parser struct {
 	options *FileOptions
 	in      *scanner
+	mode    Mode
 	tok     Token
 	tokval  tokenValue
 	depth   int
@@ -183,9 +188,40 @@ func (p *parser) parseFile() *File {
 			p.nextToken()
 			continue
 		}
+		if p.mode&LoadsOnly != 0 {
+			if p.tok != LOAD && p.tok != STRING {
+				break
+			}
+			prevLen := len(stmts)
+			stmts = p.parseSimpleStmt(stmts, true)
+			stop := false
+			for i := prevLen; i < len(stmts); i++ {
+				if !isLoadOrDocstring(stmts[i]) {
+					stmts = stmts[:i]
+					stop = true
+					break
+				}
+			}
+			if stop {
+				break
+			}
+			continue
+		}
 		stmts = p.parseStmt(stmts)
 	}
 	return &File{Options: p.options, Stmts: stmts}
+}
+
+func isLoadOrDocstring(st Stmt) bool {
+	switch s := st.(type) {
+	case *LoadStmt:
+		return true
+	case *ExprStmt:
+		lit, ok := s.X.(*Literal)
+		return ok && lit.Token == STRING
+	default:
+		return false
+	}
 }
 
 func (p *parser) parseStmt(stmts []Stmt) []Stmt {

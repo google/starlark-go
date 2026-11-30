@@ -513,6 +513,121 @@ func BenchmarkParse(b *testing.B) {
 	}
 }
 
+func TestParseLoadsOnly(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		src     string
+		mode    syntax.Mode
+		want    string
+		wantErr bool
+	}{
+		{
+			name: "empty",
+			src:  "",
+			mode: syntax.LoadsOnly,
+			want: `(File Path=test.star Options=(FileOptions))`,
+		},
+		{
+			name: "comments_and_blank_lines_only",
+			src:  "# comment\n\n# another\n",
+			mode: syntax.LoadsOnly,
+			want: `(File Path=test.star Options=(FileOptions))`,
+		},
+		{
+			name: "docstring_and_loads_stop_before_body",
+			src: `"""Module docstring."""
+
+load("a.star", "x")
+load(
+    "b.star",
+    # inline comment
+    y = "z",
+)
+
+def f():
+    # comment before first statement
+    return x
+
+def broken(
+`,
+			mode: syntax.LoadsOnly,
+			want: `(File Path=test.star Stmts=((ExprStmt X="Module docstring.") (LoadStmt Module="a.star" From=(x) To=(x)) (LoadStmt Module="b.star" From=(z) To=(y))) Options=(FileOptions))`,
+		},
+		{
+			name: "semicolon_load_and_non_load",
+			src:  `load("a.star", "x"); y = 1`,
+			mode: syntax.LoadsOnly,
+			want: `(File Path=test.star Stmts=((LoadStmt Module="a.star" From=(x) To=(x))) Options=(FileOptions))`,
+		},
+		{
+			name: "string_binary_expr_stops",
+			src:  "load(\"a.star\", \"x\")\n\"a\" + \"b\"\nload(\"c.star\", \"z\")\n",
+			mode: syntax.LoadsOnly,
+			want: `(File Path=test.star Stmts=((LoadStmt Module="a.star" From=(x) To=(x))) Options=(FileOptions))`,
+		},
+		{
+			name: "retain_comments_with_loads_only",
+			src:  "# header\nload(\"a.star\", \"x\") # trailing\nx = 1\n",
+			mode: syntax.LoadsOnly | syntax.RetainComments,
+			want: `(File Path=test.star Stmts=((LoadStmt Module="a.star" From=(x) To=(x))) Options=(FileOptions))`,
+		},
+		{
+			name:    "invalid_load_syntax",
+			src:     `load("a.star")`,
+			mode:    syntax.LoadsOnly,
+			wantErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var opts syntax.FileOptions
+			f, err := opts.Parse("test.star", tc.src, tc.mode)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Parse(%q, %q, %v) err = %v; wantErr = %v", "test.star", tc.src, tc.mode, err, tc.wantErr)
+			}
+			if tc.wantErr {
+				return
+			}
+			if got := treeString(f); got != tc.want {
+				t.Errorf("Parse(%q, %q, %v) = %s, want %s", "test.star", tc.src, tc.mode, got, tc.want)
+			}
+			if tc.mode&syntax.RetainComments != 0 {
+				if f.Stmts[0].Comments() == nil || len(f.Stmts[0].Comments().Before) == 0 {
+					t.Errorf("expected retained comments on load statement, got %+v", f.Stmts[0].Comments())
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkParseLoadsOnly(b *testing.B) {
+	var buf bytes.Buffer
+	buf.WriteString("\"\"\"Generated file.\"\"\"\n")
+	buf.WriteString("load(\"a.star\", \"x\")\n")
+	buf.WriteString("load(\"b.star\", \"y\")\n\n")
+	for i := 0; i < 10000; i++ {
+		fmt.Fprintf(&buf, "v_%d = struct(a = %d, b = \"value_%d\")\n", i, i, i)
+	}
+	data := buf.Bytes()
+	var opts syntax.FileOptions
+
+	b.Run("Full", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			if _, err := opts.Parse("bench.star", data, 0); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("LoadsOnly", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			if _, err := opts.Parse("bench.star", data, syntax.LoadsOnly); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+}
+
 // TestParserCallGraphCycles extracts a static call graph from every
 // function in parse.go then reports any cyclic path starting from
 // ParseFile that does not pass through a function that uses the
