@@ -289,7 +289,7 @@ func (d Duration) Binary(op syntax.Token, y starlark.Value, side starlark.Side) 
 			return starlark.Float(x.Nanoseconds()) / starlark.Float(time.Duration(y).Nanoseconds()), nil
 		case starlark.Int:
 			if side == starlark.Right {
-				return nil, fmt.Errorf("unsupported operation")
+				return nil, nil // int / duration is not defined
 			}
 			i, ok := y.Int64()
 			if !ok {
@@ -301,7 +301,7 @@ func (d Duration) Binary(op syntax.Token, y starlark.Value, side starlark.Side) 
 			return d / Duration(i), nil
 		case starlark.Float:
 			if side == starlark.Right {
-				return nil, fmt.Errorf("unsupported operation")
+				return nil, nil // float / duration is not defined
 			}
 			f := float64(y)
 			if f == 0 {
