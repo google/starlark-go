@@ -84,12 +84,12 @@ assert.fails(lambda: d10h / time.parse_duration("0"), "division by zero")
 assert.eq(d10h / 20, time.parse_duration("30m"))
 assert.fails(lambda: d10h / 0, "division by zero")
 # int / duration = error
-assert.fails(lambda: 20 / d10h, "unsupported operation")
+assert.fails(lambda: 20 / d10h, "unknown binary op: int / time.duration")
 # duration / float = duration
 assert.eq(d10h / 37.5, time.parse_duration("16m"))
 assert.fails(lambda: d10h / 0.0, "division by zero")
 # float / duration = error
-assert.fails(lambda: 37.5 / d10h, "unsupported operation")
+assert.fails(lambda: 37.5 / d10h, "unknown binary op: float / time.duration")
 # duration // duration = int
 assert.eq(d10h // time.parse_duration("16m"), 37)
 assert.fails(lambda: d10h // time.parse_duration("0"), "division by zero")
