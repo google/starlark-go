@@ -1653,7 +1653,7 @@ func string_istitle(_ *Thread, b *Builtin, args Tuple, kwargs []Tuple) (Value, e
 	// lowercase characters only cased ones."
 	var cased, prevCased bool
 	for _, r := range recv {
-		if 'A' <= r && r <= 'Z' || unicode.IsTitle(r) { // e.g. "ǅ"
+		if unicode.IsTitle(r) || (unicode.IsUpper(r) && unicode.ToTitle(r) == r) { // e.g. "ǅ", "É" but not "Ǆ"
 			if prevCased {
 				return False, nil
 			}
