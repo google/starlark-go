@@ -46,7 +46,7 @@ var Disassemble = false
 const debug = false // make code generation verbose, for debugging the compiler
 
 // Increment this to force recompilation of saved bytecode files.
-const Version = 14
+const Version = 15
 
 type Opcode uint8
 
@@ -146,8 +146,10 @@ const (
 	CALL_KW     // fn positional named       **kwargs CALL_KW<n>     result
 	CALL_VAR_KW // fn positional named *args **kwargs CALL_VAR_KW<n> result
 
+	TYPEALIAS //                 - TYPEALIAS<name>    typealias
+
 	OpcodeArgMin = JMP
-	OpcodeMax    = CALL_VAR_KW
+	OpcodeMax    = TYPEALIAS
 )
 
 // TODO(adonovan): add dynamic checks for missing opcodes in the tables below.
@@ -217,6 +219,7 @@ var opcodeNames = [...]string{
 	STAR:         "star",
 	TILDE:        "tilde",
 	TRUE:         "true",
+	TYPEALIAS:    "typealias",
 	UMINUS:       "uminus",
 	UNIVERSAL:    "universal",
 	UNPACK:       "unpack",
@@ -290,6 +293,7 @@ var stackEffect = [...]int8{
 	SLICE:        -3,
 	STAR:         -1,
 	TRUE:         +1,
+	TYPEALIAS:    +1,
 	UMINUS:       0,
 	UNIVERSAL:    +1,
 	UNPACK:       variableStackEffect,
@@ -884,7 +888,7 @@ func PrintOp(fn *Funcode, pc uint32, op Opcode, arg uint32) {
 		comment = fn.Locals[arg].Name
 	case SETGLOBAL, GLOBAL:
 		comment = fn.Prog.Globals[arg].Name
-	case ATTR, SETFIELD, PREDECLARED, UNIVERSAL:
+	case ATTR, SETFIELD, PREDECLARED, UNIVERSAL, TYPEALIAS:
 		comment = fn.Prog.Names[arg]
 	case FREE:
 		comment = fn.FreeVars[arg].Name
@@ -1166,6 +1170,14 @@ func (fcomp *fcomp) stmt(stmt syntax.Stmt) {
 			set()
 		}
 
+	case *syntax.VarStmt:
+		// Declaration only: the variable has no value until assigned.
+		// The local/global slot already exists (computed by the resolver).
+
+	case *syntax.TypeAliasStmt:
+		fcomp.emit1(TYPEALIAS, fcomp.pcomp.nameIndex(stmt.Name.Name))
+		fcomp.set(stmt.Name)
+
 	case *syntax.DefStmt:
 		fcomp.function(stmt.Function.(*resolve.Function))
 		fcomp.set(stmt.Name)
@@ -1445,6 +1457,10 @@ func (fcomp *fcomp) expr(e syntax.Expr) {
 		fcomp.expr(e.X)
 		fcomp.setPos(e.Dot)
 		fcomp.emit1(ATTR, fcomp.pcomp.nameIndex(e.Name.Name))
+
+	case *syntax.CastExpr:
+		// cast(T, x) is x at evaluation time
+		fcomp.expr(e.X)
 
 	case *syntax.CallExpr:
 		fcomp.call(e)

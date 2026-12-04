@@ -28,6 +28,9 @@ type FileOptions struct {
 	GlobalReassign    bool // allow reassignment to top-level names
 	LoadBindsGlobally bool // load creates global not file-local bindings (deprecated)
 
+	// parser
+	TypeAnnotations bool // parse type annotations (isinstance is not yet supported)
+
 	// compiler
 	Recursion bool // disable recursion check for functions in this file
 }
