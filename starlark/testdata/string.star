@@ -468,6 +468,7 @@ assert.eq("ǉubović".title(), "ǈubović")
 assert.true("ǅenan ǈubović".istitle())
 assert.true(not "Ǆenan Ǉubović".istitle())
 assert.true("Élan Über Москва".istitle())
+assert.eq("élan".title(), "Élan")
 assert.true("élan".title().istitle())
 assert.true(not "ÉLAN".istitle())
 
