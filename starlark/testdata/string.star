@@ -361,6 +361,17 @@ assert.eq("foofoo".rfind("ox"), -1)
 assert.eq("foofoo".rfind("oo", 1, 4), 1)
 assert.eq("foofoo".find(""), 0)
 assert.eq("foofoo".rfind(""), 6)
+# an empty substring is not found when start is beyond end or beyond the string
+# https://github.com/google/starlark-go/issues/134
+assert.eq("a".find("", 1), 1)
+assert.eq("a".rfind("", 1), 1)
+assert.eq("a".find("", 50), -1)
+assert.eq("a".rfind("", 50), -1)
+assert.eq("a".find("", 1, 0), -1)
+assert.eq("a".rfind("", 1, 0), -1)
+assert.fails(lambda: "a".index("", 50), "substring not found")
+assert.fails(lambda: "a".rindex("", 50), "substring not found")
+assert.fails(lambda: "a".index("", 1, 0), "substring not found")
 
 # str.{,r}partition
 assert.eq("foo/bar/wiz".partition("/"), ("foo", "/", "bar/wiz"))

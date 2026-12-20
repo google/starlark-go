@@ -2391,11 +2391,22 @@ func string_find_impl(b *Builtin, args Tuple, kwargs []Tuple, allowError, last b
 		slice = s[start:end]
 	}
 
-	var i int
-	if last {
-		i = strings.LastIndex(slice, sub)
-	} else {
-		i = strings.Index(slice, sub)
+	// As in Python, an empty substring is not found when start lies
+	// beyond end or beyond the end of s (indices clamps start to len(s)).
+	notFound := false
+	if sub == "" {
+		var rawStart int
+		_ = asIndex(start_, len(s), &rawStart) // error already reported by indices
+		notFound = start > end || rawStart > len(s)
+	}
+
+	i := -1
+	if !notFound {
+		if last {
+			i = strings.LastIndex(slice, sub)
+		} else {
+			i = strings.Index(slice, sub)
+		}
 	}
 	if i < 0 {
 		if !allowError {
