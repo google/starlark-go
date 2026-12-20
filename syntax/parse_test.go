@@ -301,6 +301,12 @@ func TestCompoundStmt(t *testing.T) {
 		// Even as a 1-liner, the following blank line is required.
 		{"if cond: pass\n\n",
 			`(IfStmt Cond=cond True=((BranchStmt Token=pass)))`},
+		// github.com/google/starlark-go/issues/156
+		// A line after a compound statement must not be silently dropped.
+		{"def f(): pass\nf(1)\n",
+			`invalid syntax`},
+		{"def f():\n  pass\nf(1)\n",
+			`invalid syntax`},
 		// github.com/google/starlark-go/issues/121
 		{"a; b; c\n",
 			`(ExprStmt X=a)(ExprStmt X=b)(ExprStmt X=c)`},
