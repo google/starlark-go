@@ -88,6 +88,11 @@ func (opts *FileOptions) ParseCompoundStmt(filename string, readline func() ([]b
 	switch p.tok {
 	case DEF, IF, FOR, WHILE:
 		stmts = p.parseStmt(stmts)
+		// The lookahead token must come from the blank line that
+		// terminates the statement; anything else would be silently dropped.
+		if p.tok != NEWLINE && p.tok != EOF {
+			p.in.errorf(p.in.pos, "invalid syntax")
+		}
 	case NEWLINE:
 		// blank line
 	default:
