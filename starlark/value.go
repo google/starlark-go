@@ -466,6 +466,12 @@ func (f Float) format(buf *strings.Builder, conv byte) {
 		return
 	}
 
+	// strconv has no 'F' format. It would differ from 'f'
+	// only for non-finite values, which were handled above.
+	if conv == 'F' {
+		conv = 'f'
+	}
+
 	// %[eEfF] use 6-digit precision
 	buf.WriteString(strconv.FormatFloat(ff, conv, 6, 64))
 }
