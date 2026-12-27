@@ -26,6 +26,12 @@ assert.eq(list(m.repeated_field), ["d", "e"])
 m.repeated_field.append("f")
 assert.eq(list(m.repeated_field), ["d", "e", "f"])
 assert.eq(len(m.repeated_field), 3)
+m.repeated_field = m.repeated_field # self-assignment is a no-op
+assert.eq(list(m.repeated_field), ["d", "e", "f"])
+def _assign_bad_element():
+  m.repeated_field = ["g", 1]
+assert.fails(_assign_bad_element, "index 1: got int, want string")
+assert.eq(list(m.repeated_field), ["d", "e", "f"]) # unchanged by failed assignment
 
 assert.eq(dict(m.map_field), {"a": "A", "b": "B"})
 assert.eq(len(m.map_field), 2)

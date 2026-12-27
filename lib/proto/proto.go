@@ -411,15 +411,22 @@ func setField(msg protoreflect.Message, fdesc protoreflect.FieldDescriptor, valu
 		}
 		defer iter.Done()
 
-		list := msg.Mutable(fdesc).List()
-		list.Truncate(0)
+		// Convert all elements before truncating the list,
+		// as value may alias it (msg.x = msg.x).
+		var elems []protoreflect.Value
 		var x starlark.Value
 		for i := 0; iter.Next(&x); i++ {
 			v, err := toProto(fdesc, x)
 			if err != nil {
 				return fmt.Errorf("index %d: %v", i, err)
 			}
-			list.Append(v)
+			elems = append(elems, v)
+		}
+
+		list := msg.Mutable(fdesc).List()
+		list.Truncate(0)
+		for _, elem := range elems {
+			list.Append(elem)
 		}
 		return nil
 	}
