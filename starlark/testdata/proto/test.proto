@@ -16,9 +16,10 @@ message Test {
     repeated string repeated_field = 3;
     map<string, string> map_field = 4;
 
-    extensions 100 to 100;
+    extensions 100 to 101;
 }
 
 extend Test {
   string ext_string_field = 100;
+  repeated string ext_repeated_field = 101;
 }

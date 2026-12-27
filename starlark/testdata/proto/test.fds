@@ -1,5 +1,5 @@
 
-ÿ
+Í
 
 test.protogo.starlark.net.testdata"ÿ
 Test!
@@ -10,5 +10,6 @@ int32Field%
 	map_field (2,.go.starlark.net.testdata.Test.MapFieldEntryRmapField;
 MapFieldEntry
 key (	Rkey
-value (	Rvalue:8*de:H
-ext_string_field.go.starlark.net.testdata.Testd (	RextStringFieldbeditionspè
+value (	Rvalue:8*df:H
+ext_string_field.go.starlark.net.testdata.Testd (	RextStringField:L
+ext_repeated_field.go.starlark.net.testdata.Teste (	RextRepeatedFieldbeditionspè
