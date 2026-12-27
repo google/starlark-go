@@ -64,6 +64,12 @@ def _assign_bad_value():
   m.map_field["a"] = 1
 assert.fails(_assign_bad_value, "converting map value: got int, want string")
 
+# bytes may be assigned to a string field
+m.string_field = b"bytes"
+assert.eq(m.string_field, "bytes")
+m.map_field = {b"k": b"v"}
+assert.eq(dict(m.map_field), {"k": "v"})
+
 # not hashable
 assert.fails(lambda: {m.map_field: 1}, "unhashable")
 
@@ -78,3 +84,10 @@ assert.eq(proto.has(m2, schema.ext_string_field), False)
 proto.set_field(m2, schema.ext_string_field, "B")
 assert.eq(proto.has(m2, schema.ext_string_field), True)
 assert.eq(proto.get_field(m2, schema.ext_string_field), "B")
+
+proto.set_field(m2, schema.ext_repeated_field, ["C", "D"])
+assert.eq(list(proto.get_field(m2, schema.ext_repeated_field)), ["C", "D"])
+proto.set_field(m2, schema.ext_repeated_field, None)
+assert.eq(proto.has(m2, schema.ext_repeated_field), False)
+proto.set_field(m2, schema.ext_string_field, None)
+assert.eq(proto.has(m2, schema.ext_string_field), False)
