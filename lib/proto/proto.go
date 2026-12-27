@@ -662,8 +662,12 @@ func toStarlark1(typ protoreflect.FieldDescriptor, x protoreflect.Value, frozen 
 		}
 
 	case protoreflect.EnumKind:
-		// Invariant: only EnumValueDescriptor may appear here.
 		enumval := typ.Enum().Values().ByNumber(x.Enum())
+		if enumval == nil {
+			// Open enums admit numbers that have no descriptor,
+			// for example from a newer version of the schema.
+			return starlark.MakeInt64(int64(x.Enum()))
+		}
 		return EnumValueDescriptor{Desc: enumval}
 	}
 
