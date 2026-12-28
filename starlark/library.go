@@ -1608,7 +1608,13 @@ func string_islower(_ *Thread, b *Builtin, args Tuple, kwargs []Tuple) (Value, e
 		return nil, err
 	}
 	recv := string(b.Receiver().(String))
-	return Bool(isCasedString(recv) && recv == strings.ToLower(recv)), nil
+	for _, r := range recv {
+		// An uppercase letter may have no lowercase mapping, e.g. 'ℝ'.
+		if unicode.IsUpper(r) || unicode.ToLower(r) != r {
+			return False, nil
+		}
+	}
+	return Bool(isCasedString(recv)), nil
 }
 
 // isCasedString reports whether its argument contains any cased code points.
@@ -1681,7 +1687,13 @@ func string_isupper(_ *Thread, b *Builtin, args Tuple, kwargs []Tuple) (Value, e
 		return nil, err
 	}
 	recv := string(b.Receiver().(String))
-	return Bool(isCasedString(recv) && recv == strings.ToUpper(recv)), nil
+	for _, r := range recv {
+		// A lowercase or titlecase letter may have no uppercase mapping, e.g. 'ß', 'ᾈ'.
+		if unicode.IsLower(r) || unicode.IsTitle(r) || unicode.ToUpper(r) != r {
+			return False, nil
+		}
+	}
+	return Bool(isCasedString(recv)), nil
 }
 
 // https://github.com/google/starlark-go/blob/master/doc/spec.md#string·find
