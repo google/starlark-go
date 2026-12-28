@@ -452,6 +452,8 @@ assert.eq("por qué".lower(), "por qué")
 assert.eq("¿Por qué?".lower(), "¿por qué?")
 assert.eq("ǇUBOVIĆ".lower(), "ǉubović")
 assert.true("ǆenan ǉubović".islower())
+assert.true("straße".islower())
+assert.true(not "x ∈ ℝ".islower())  # ℝ is uppercase but has no lowercase mapping
 
 # str.upper
 assert.eq("hElLo, WoRlD!".upper(), "HELLO, WORLD!")
@@ -459,6 +461,8 @@ assert.eq("por qué".upper(), "POR QUÉ")
 assert.eq("¿Por qué?".upper(), "¿POR QUÉ?")
 assert.eq("ǉubović".upper(), "ǇUBOVIĆ")
 assert.true("ǄENAN ǇUBOVIĆ".isupper())
+assert.true("STRASSE".isupper())
+assert.true(not "STRAßE".isupper())  # ß is lowercase but has no (single-letter) uppercase mapping
 
 # str.title
 assert.eq("hElLo, WoRlD!".title(), "Hello, World!")
