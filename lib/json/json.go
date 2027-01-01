@@ -540,6 +540,11 @@ func decode0(s string) (v starlark.Value, err error) {
 
 				// parse literal
 				if float {
+					// Unlike strconv.ParseFloat, RFC 8259 §6 requires digits on both sides of a decimal point.
+					if dot := strings.IndexByte(num, '.'); dot >= 0 &&
+						(dot == 0 || !isdigit(num[dot-1]) || dot+1 == len(num) || !isdigit(num[dot+1])) {
+						fail("invalid number: %s", num)
+					}
 					x, err := strconv.ParseFloat(num, 64)
 					if err != nil {
 						fail("invalid number: %s", num)
