@@ -78,6 +78,7 @@ assert.eq(json.decode("3539537889086624823140625.0"), float(35395378890866248231
 assert.eq(json.decode("3.539537889086625e+24"), 3.539537889086625e+24)
 assert.eq(json.decode("0e+1"), 0)
 assert.eq(json.decode("-0.0"), -0.0)
+assert.eq(json.decode("-0.5"), -0.5)
 assert.eq(json.decode(
     "-0.000000000000000000000000000000000000000000000000000000000000000000000000000001"),
     -0.000000000000000000000000000000000000000000000000000000000000000000000000000001)
@@ -114,6 +115,11 @@ decode_error("0123", "invalid number: 0123")
 decode_error("000.123", "invalid number: 000.123")
 decode_error("-0123", "invalid number: -0123")
 decode_error("-000.123", "invalid number: -000.123")
+decode_error("1.", "invalid number: 1.")
+decode_error("0.", "invalid number: 0.")
+decode_error("-1.", "invalid number: -1.")
+decode_error("1.e2", "invalid number: 1.e2")
+decode_error("-.5", "invalid number: -.5")
 decode_error("0x123", "unexpected character 'x' after value")
 
 decode_error('[1, 2 ', "unexpected end of file")
